@@ -1,6 +1,11 @@
-# Game worlds and server economy (v9.4)
+# Game worlds and server economy
 
-GameWorlds.js owns world construction and guest/local simulation for the twelve modes. Persistent account data belongs to PortalStore and the backend. CasinoCommands.js is the authenticated blackjack controller; server/Blackjack.js and Supabase account_command decide actual cards and payouts.
+GameWorlds.js owns world construction and guest/local simulation for the twelve modes. Persistent account data belongs to PortalStore and the backend.
+
+## Shared blackjack
+All players, including guests, use the shared room controller in CasinoCommands.js. Server snapshots drive all seats, deal order and timers. Never gate blackjack dispatch or frame updates on isServerAccount. Guest capabilities are issued by the backend and stored through STORAGE_KEYS.BLACKJACK_GUEST. Signed-in wallet refreshes use /api/auth/me; guest snapshots supply their own persistent casino balance.
+
+Production table requests go through the [Supabase blackjack function](../supabase/functions/blackjack-table/index.ts). The Node backend uses [BlackjackTable.js](../../server/BlackjackTable.js). Run `node --test test/guest-blackjack.test.js test/shared-blackjack.test.js` for [guest access](../../test/guest-blackjack.test.js) and [shared table behavior](../../test/shared-blackjack.test.js).
 
 ## Authenticated operations
 - buyShopItem uses purchase(itemId); client price/ownership is never authoritative.
@@ -14,6 +19,3 @@ Main seams: setupGameX/updateGameX, spinSlots, spinDailyWheel, startDerbyRace, s
 Keep all API requests behind apiRequest/accountCommand. Never save authenticated coins, VIP, pets, progress or owned items via generic sync. Existing guest gameplay tests remain; server rules and persistence are covered by account command integration tests and supabase-account-security.sql.
 
 Game timers are registered through Lifetime.js and cancelled on world cleanup. Slot bets and derby settlements are captured for the round; later control changes cannot alter displayed payouts.
-
-## Shared blackjack and radio (v9.9)
-All players, including guests, use the shared room controller in CasinoCommands.js. Server snapshots drive all seats, deal order and timers. Never gate blackjack dispatch or frame updates on isServerAccount. Guest capabilities are issued by the backend and stored through STORAGE_KEYS.BLACKJACK_GUEST. Signed-in wallet refreshes use /api/auth/me; guest snapshots supply their own persistent casino balance.
